@@ -86,7 +86,7 @@ public abstract class MixinEntityRenderer
             slice = @Slice(
                     from = @At(value = "FIELD", ordinal = 1,
                                target = "Lnet/minecraft/client/renderer/EntityRenderer;farPlaneDistance:F"),
-                    to = @At(value = "FIELD", ordinal = 1,
+                    to = @At(value = "FIELD", ordinal = 1, remap = false,
                              target = "Lorg/lwjgl/opengl/ContextCapabilities;GL_NV_fog_distance:Z")),
             at = @At(value = "INVOKE", shift = At.Shift.AFTER,
                      target = "Lnet/minecraft/client/renderer/GlStateManager;setFogEnd(F)V"))

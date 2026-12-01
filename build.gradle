@@ -1,130 +1,119 @@
+plugins {
+    id 'java-library'
+    id 'com.gtnewhorizons.retrofuturagradle' version '2.0.6'
+}
 
-buildscript {
-	repositories {
-		maven {
-			name = 'forge'
-			url = 'https://files.minecraftforge.net/maven'
-		}
+def resolvedModVersion = project.mod_version
+if (resolvedModVersion.endsWith('-dev')) {
+    resolvedModVersion = resolvedModVersion + '.' + new Date().format('yyyyMMdd.HHmmss')
+}
 
-		maven {
-			name = 'sponge'
-			url = 'https://repo.spongepowered.org/repository/maven-public'
-		}
-	}
+group = 'fi.dy.masa'
+version = resolvedModVersion
 
-	dependencies {
-		classpath 'net.minecraftforge.gradle:ForgeGradle:2.3-SNAPSHOT'
-		classpath 'org.spongepowered:mixingradle:0.6-SNAPSHOT'
-	}
+base {
+    archivesName = project.mod_file_name + '-' + project.minecraft_version_out
+}
+
+java {
+    toolchain {
+        languageVersion.set(JavaLanguageVersion.of(8))
+    }
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+minecraft {
+    mcVersion = project.minecraft_version
+    mcpMappingChannel = project.mappings_channel
+    mcpMappingVersion = project.mappings_version
+
+    extraRunJvmArguments.addAll([
+        '-Dmixin.checks.interfaces=true',
+        '-Dmixin.debug.export=true'
+    ])
 }
 
 repositories {
-	maven {
-		url 'https://masa.dy.fi/maven'
-	}
-}
-
-apply plugin: 'net.minecraftforge.gradle.liteloader'
-apply plugin: 'org.spongepowered.mixin'
-
-minecraft {
-	version = project.minecraft_version
-	mappings = project.mappings_version
-	runDir = 'minecraft'
-	makeObfSourceJar = false
-
-	ext.mod_version = project.mod_version
-
-	if (mod_version.endsWith('-dev')) {
-		mod_version = mod_version + "." + new Date().format('yyyyMMdd.HHmmss')
-	}
-
-	replaceIn 'Reference.java'
-	replace '@MOD_VERSION@', mod_version
+    mavenLocal()
+    mavenCentral()
+    maven {
+        name = 'CleanroomMC Maven'
+        url = 'https://maven.cleanroommc.com'
+    }
+    maven {
+        name = 'SpongePowered Maven'
+        url = 'https://repo.spongepowered.org/maven'
+    }
 }
 
 dependencies {
-	deobfCompile "malilib:malilib-liteloader-${project.minecraft_version_out}:${project.malilib_version}:deobf"
+    String mixinBooter = modUtils.enableMixins('zone.rong:mixinbooter:10.6', "mixins.${project.mod_id}.refmap.json")
+    implementation(mixinBooter) {
+        transitive = false
+    }
+    annotationProcessor('org.ow2.asm:asm-debug-all:5.2')
+    annotationProcessor('com.google.guava:guava:32.1.2-jre')
+    annotationProcessor('com.google.code.gson:gson:2.8.9')
+    annotationProcessor(mixinBooter) {
+        transitive = false
+    }
+
+    implementation "fi.dy.masa:malilib-forge-${project.minecraft_version_out}:${project.malilib_version}:dev"
 }
 
-sourceSets {
-	main {
-		ext.refMap = "mixins.${project.mod_id}.refmap.json"
-	}
-}
+def generatedSrcDir = layout.buildDirectory.dir('generated/sources/version/java')
+def generateVersionClass = tasks.register('generateVersionClass') {
+    def outDir = generatedSrcDir
+    def ver = resolvedModVersion
+    inputs.property('version', ver)
+    outputs.dir(outDir)
+    doLast {
+        def file = outDir.get().file('tweakeroo/TweakerooVersion.java').asFile
+        file.parentFile.mkdirs()
+        file.text = """package tweakeroo;
 
-group = project.mod_id // http://maven.apache.org/guides/mini/guide-naming-conventions.html
-archivesBaseName = "${project.mod_file_name}-${project.minecraft_version_out}"
-version = project.minecraft.mod_version
-
-/**
- * This section allows you to customise the generated litemod.json file
- */
-litemod {
-	json {
-		name = project.mod_id
-		displayName = project.mod_name
-		mcversion = project.minecraft_version
-		version = project.minecraft.mod_version
-		author = project.author
-
-		// Uncomment any of the following lines and fill in your own details as required
-		//requiredAPIs = [ 'someapi' ]
-		//tweakClass = 'name.of.tweaker.here'
-		dependsOn = [ 'malilib' ]
-		mixinConfigs = [ "mixins.${project.mod_id}.json" ]
-	}
-}
-
-/**
- * This section allows you to customise your generated jar (litemod) file. By
- * default it includes the generated litemod.json file, however if you prefer to
- * include your own file from resources, simply remove the line below.
- */
-jar {
-	// Remove the "-mc1.12" suffix from the file name
-	classifier = ""
-	// Don't append a 'mod-' filename prefix >_>
-	baseName = archivesBaseName
-
-	from litemod.outputs
-
-	/*
-	manifest.mainAttributes (
-		'Built-By': System.properties['user.name'],
-		'Created-By': System.properties['java.vm.version'] + " (" + System.properties['java.vm.vendor'] + ")",
-		'Implementation-Title': project.mod_id,
-		'Implementation-Version': project.version
-	)
-	*/
-}
-
-mixin {
-	defaultObfuscationEnv notch
-}
-
-//tasks.withType(Jar)*.baseName = archivesBaseName
-
-processResources
+public final class TweakerooVersion
 {
-	// Exclude the GIMP image files
-	exclude '**/*.xcf'
-	exclude '**/xcf'
+    public static final String MOD_VERSION = "${ver}";
+}
+"""
+    }
+}
 
-	// this will ensure that this task is redone when the versions change.
-	inputs.property 'mod_version', project.minecraft.mod_version
-	inputs.property 'minecraft_version', project.minecraft_version
+sourceSets.main.java.srcDir(generatedSrcDir)
+tasks.named('compileJava') {
+    dependsOn(generateVersionClass)
+}
+tasks.named('sourcesJar') {
+    dependsOn(generateVersionClass)
+}
 
-	// replace stuff in mcmod.info, nothing else
-	from(sourceSets.main.resources.srcDirs) {
-		include 'mcmod.info'
+processResources {
+    exclude '**/*.xcf'
+    exclude '**/xcf'
 
-		// replace version and mcversion
-		expand 'mod_version': project.minecraft.mod_version, 'minecraft_version': project.minecraft_version
-	}
+    inputs.property 'mod_version', resolvedModVersion
+    inputs.property 'minecraft_version', project.minecraft_version
 
-	// copy everything else, thats not the mcmod.info
-	from(sourceSets.main.resources.srcDirs) {
-		exclude 'mcmod.info'
-	}
+    filesMatching('mcmod.info') {
+        expand(
+            'mod_version': resolvedModVersion,
+            'minecraft_version': project.minecraft_version
+        )
+    }
+}
+
+jar {
+    manifest {
+        attributes(
+            'FMLCorePluginContainsFMLMod': 'true',
+            'ForceLoadAsMod': 'true',
+            'MixinConfigs': "mixins.${project.mod_id}.json",
+            'TweakClass': 'org.spongepowered.asm.launch.MixinTweaker'
+        )
+    }
 }

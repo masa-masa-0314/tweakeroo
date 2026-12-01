@@ -14,7 +14,7 @@ import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.item.EntityXPOrb;
 import net.minecraft.entity.player.EntityPlayer;
 
-import tweakeroo.LiteModTweakeroo;
+import tweakeroo.Tweakeroo;
 import tweakeroo.config.Configs;
 import tweakeroo.config.DisableToggle;
 import tweakeroo.config.FeatureToggle;
@@ -39,7 +39,7 @@ public abstract class MixinRenderManager
             {
                 int max = Configs.Generic.RENDER_LIMIT_XP_ORB.getIntegerValue();
 
-                if (max >= 0 && ++LiteModTweakeroo.renderCountXPOrbs > max)
+                if (max >= 0 && ++Tweakeroo.renderCountXPOrbs > max)
                 {
                     cir.setReturnValue(false);
                 }
@@ -51,7 +51,7 @@ public abstract class MixinRenderManager
             {
                 int max = Configs.Generic.RENDER_LIMIT_ITEM.getIntegerValue();
 
-                if (max >= 0 && ++LiteModTweakeroo.renderCountItems > max)
+                if (max >= 0 && ++Tweakeroo.renderCountItems > max)
                 {
                     cir.setReturnValue(false);
                 }

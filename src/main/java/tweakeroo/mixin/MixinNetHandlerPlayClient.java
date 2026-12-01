@@ -1,6 +1,6 @@
 package tweakeroo.mixin;
 
-import org.spongepowered.asm.lib.Opcodes;
+import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -18,7 +18,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.event.ClickEvent;
 
 import malilib.util.game.wrap.GameUtils;
-import tweakeroo.LiteModTweakeroo;
+import tweakeroo.Tweakeroo;
 import tweakeroo.config.DisableToggle;
 import tweakeroo.config.FeatureToggle;
 import tweakeroo.tweaks.PlacementTweaks;
@@ -50,7 +50,7 @@ public abstract class MixinNetHandlerPlayClient
             net.minecraft.util.text.TextComponentString message = new net.minecraft.util.text.TextComponentString(str);
             message.getStyle().setClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, pos.getX() + " " + pos.getY() + " " + pos.getZ()));
             GameUtils.getClient().ingameGUI.getChatGUI().printChatMessage(message);
-            LiteModTweakeroo.logger.info(str);
+            Tweakeroo.logger.info(str);
         }
     }
 
